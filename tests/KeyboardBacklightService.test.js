@@ -513,4 +513,58 @@ describe('KeyboardBacklightService', () => {
       expect(setter).not.toHaveBeenCalled();
     });
   });
+
+  describe('idle monitoring survives repeated bucket updates (regression)', () => {
+    beforeEach(async () => {
+      await service.start();
+    });
+
+    it('should still turn off backlight on idle after a repeated update for the same bucket', async () => {
+      await service.updateForBrightnessBucket(0); // Bucket 0 has level 2
+      // Second update while monitoring is already active (e.g. sensor settle reading)
+      await service.updateForBrightnessBucket(0);
+
+      expect(mockIdleMonitor.startMonitoring).toHaveBeenCalledTimes(1);
+
+      await idleCallback(true);
+
+      expect(mockDbus.BrightnessLevel).toBe(0);
+    });
+
+    it('should still turn off backlight on idle after changing between two lit buckets', async () => {
+      await service.updateForBrightnessBucket(1); // Bucket 1 has level 1
+      await service.updateForBrightnessBucket(0); // Bucket 0 has level 2
+      expect(mockDbus.BrightnessLevel).toBe(2);
+
+      await idleCallback(true);
+
+      expect(mockDbus.BrightnessLevel).toBe(0);
+    });
+
+    it('should not re-light the keyboard on a lit-bucket change while user is idle', async () => {
+      await service.updateForBrightnessBucket(1); // Bucket 1 has level 1
+      await service.updateForBrightnessBucket(1); // Repeated update keeps monitoring alive
+
+      await idleCallback(true);
+      expect(mockDbus.BrightnessLevel).toBe(0);
+
+      // Room gets darker while the user is away
+      await service.updateForBrightnessBucket(0); // Bucket 0 has level 2
+
+      expect(mockDbus.BrightnessLevel).toBe(0);
+    });
+
+    it('should restore the current bucket level when user returns after repeated updates', async () => {
+      await service.updateForBrightnessBucket(1); // Bucket 1 has level 1
+      await service.updateForBrightnessBucket(1);
+
+      await idleCallback(true);
+      await service.updateForBrightnessBucket(0); // Darker while idle; level 2 pending
+      expect(mockDbus.BrightnessLevel).toBe(0);
+
+      await idleCallback(false);
+
+      expect(mockDbus.BrightnessLevel).toBe(2);
+    });
+  });
 });
