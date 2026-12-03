@@ -8,6 +8,26 @@ Bug reports, fixes and translations are welcome.
 - Translations: see [po/README.md](po/README.md).
 - Tests: see [tests/README.md](tests/README.md).
 
+### Dev container
+
+The repository includes a [dev container](.devcontainer/devcontainer.json) with Node.js and the
+GNOME tooling (`gnome-extensions`, `glib-compile-schemas`, `gettext`), so you can run tests, pack
+the extension and regenerate translations without touching your host GNOME installation.
+
+Open the folder in VS Code and choose **Reopen in Container** (or run
+`devcontainer up --workspace-folder .`). The container installs dependencies and compiles the
+GSettings schema automatically.
+
+```bash
+make test        # Jest unit tests
+make build       # produces <uuid>.shell-extension.zip
+make update-pot  # regenerate the translation template
+```
+
+The container has no GNOME session, so `make install`/`make enable` and manual runtime testing
+must be done on the host. Unit tests mock all `gi://` and `resource://` modules and run fully
+inside the container.
+
 ## Making changes
 
 - Keep pull requests focused on one concern.
