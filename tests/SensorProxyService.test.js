@@ -84,19 +84,47 @@ describe('SensorProxyService', () => {
       expect(service._signalId).not.toBeNull();
     });
 
-    it('should handle claim light error', async () => {
-      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation();
+    it('should not fail startup when claim light fails', async () => {
+      const consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation();
 
-      // Spy on claimLight to make it reject
+      // iio-sensor-proxy may not own its bus name yet (early login, daemon
+      // restart). ClaimLight then fails, but the extension must keep working
+      // and pick the sensor up when the daemon appears.
       const testService = new SensorProxyService();
-      const originalClaimLight = testService.dbus.claimLight;
       testService.dbus.claimLight = jest.fn().mockRejectedValue(new Error('ClaimLight failed'));
 
-      await expect(testService.start()).rejects.toThrow('ClaimLight failed');
+      await expect(testService.start()).resolves.toBeUndefined();
 
-      testService.dbus.claimLight = originalClaimLight;
+      expect(testService._signalId).not.toBeNull();
+      expect(testService._nameOwnerSignalId).not.toBeNull();
+      expect(consoleWarnSpy).toHaveBeenCalledWith(
+        'Failed to claim light sensor, will retry when the daemon appears:',
+        expect.any(Error)
+      );
+
       testService.destroy();
-      consoleErrorSpy.mockRestore();
+      consoleWarnSpy.mockRestore();
+    });
+
+    it('should claim the sensor when the daemon appears after startup', async () => {
+      const testService = new SensorProxyService();
+      testService.dbus.claimLight = jest.fn().mockResolvedValue(undefined);
+      await testService.start();
+      testService.dbus.claimLight.mockClear();
+
+      // Simulate iio-sensor-proxy appearing on the bus after startup
+      testService._currentNameOwner = null;
+      Object.defineProperty(testService.dbus, 'nameOwner', {
+        value: ':1.42',
+        configurable: true,
+      });
+
+      testService._onNameOwnerChanged();
+
+      expect(testService.dbus.claimLight).toHaveBeenCalledTimes(1);
+
+      delete testService.dbus.nameOwner;
+      testService.destroy();
     });
   });
 
