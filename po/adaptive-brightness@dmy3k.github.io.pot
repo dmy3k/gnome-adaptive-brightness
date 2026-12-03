@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: Adaptive Brightness 1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/dmy3k/gnome-adaptive-brightness/"
 "issues\n"
-"POT-Creation-Date: 2026-01-29 09:31+0100\n"
+"POT-Creation-Date: 2026-12-03 13:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,85 +18,102 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: extension.js:99 extension.js:109
+#: extension.js:150 extension.js:160
 msgid "Adaptive Brightness Extension"
 msgstr ""
 
-#: extension.js:100
+#: extension.js:151
 msgid "Ambient Light Sensor is not available. Extension will not function"
 msgstr ""
 
-#: extension.js:110
+#: extension.js:162
 msgid ""
 "GNOME's automatic brightness feature is enabled. Press to disable it in "
 "Settings → Power, allowing the extension to work properly."
 msgstr ""
 
-#: extension.js:137 lib/NotificationService.js:41
+#: extension.js:219 lib/NotificationService.js:41
 msgid "Adaptive Brightness"
 msgstr ""
 
-#: extension.js:138
+#: extension.js:220
 msgid ""
 "Automatic brightness management is paused. Dismiss this notification to "
 "resume."
 msgstr ""
 
-#: extension.js:145
+#: extension.js:225
 msgid "Settings"
 msgstr ""
 
-#: prefs.js:106
+#: prefs.js:122
 msgid "Brightness"
 msgstr ""
 
-#: prefs.js:112
+#: prefs.js:128
 msgid "Brightness Curve"
 msgstr ""
 
-#: prefs.js:113
+#: prefs.js:129
 msgid "Current sensor value and brightness mapping"
 msgstr ""
 
-#: prefs.js:129
+#: prefs.js:156
 msgid "Configuration"
 msgstr ""
 
-#: prefs.js:130
+#: prefs.js:157
 msgid "Import, export or reset brightness settings"
 msgstr ""
 
-#: prefs.js:141
+#: prefs.js:168
 msgid "Export configuration"
 msgstr ""
 
-#: prefs.js:151
+#: prefs.js:178
 msgid "Import configuration"
 msgstr ""
 
-#: prefs.js:163
-msgid "Reset to Defaults"
-msgstr ""
-
-#: prefs.js:164
+#: prefs.js:188
 msgid "Restore the default brightness configuration"
 msgstr ""
 
-#: prefs.js
-msgid "Brightness buckets and keyboard backlight levels will be replaced with the defaults."
+#: prefs.js:200
+msgid "Reset to Defaults"
 msgstr ""
 
-#: prefs.js
+#: prefs.js:202
+msgid ""
+"Brightness buckets and keyboard backlight levels will be replaced with the "
+"defaults."
+msgstr ""
+
+#: prefs.js:205 preferences/ConfigurationManager.js:41
+#: preferences/ConfigurationManager.js:82
+msgid "Cancel"
+msgstr ""
+
+#: prefs.js:206
 msgid "Reset"
+msgstr ""
+
+#: preferences/BrightnessGraphWidget.js:679
+#, javascript-format
+msgid "Min: %d lux"
+msgstr ""
+
+#: preferences/BrightnessGraphWidget.js:681
+#, javascript-format
+msgid "Max: %d lux"
+msgstr ""
+
+#: preferences/BrightnessGraphWidget.js:683
+#, javascript-format
+msgid "Brightness: %d%%"
 msgstr ""
 
 #: preferences/ConfigurationManager.js:35
 msgid "Export Configuration"
-msgstr ""
-
-#: preferences/ConfigurationManager.js:41
-#: preferences/ConfigurationManager.js:78
-msgid "Cancel"
 msgstr ""
 
 #: preferences/ConfigurationManager.js:42
@@ -104,211 +121,258 @@ msgid "Export"
 msgstr ""
 
 #: preferences/ConfigurationManager.js:47
-#: preferences/ConfigurationManager.js:82
+#: preferences/ConfigurationManager.js:86
 msgid "JSON files"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:61
+#: preferences/ConfigurationManager.js:63
 msgid "Export Error"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:61
+#: preferences/ConfigurationManager.js:64
 #, javascript-format
 msgid "Failed to export: %s"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:72
+#: preferences/ConfigurationManager.js:76
 msgid "Import Configuration"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:79
+#: preferences/ConfigurationManager.js:83
 msgid "Import"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:95
+#: preferences/ConfigurationManager.js:101
 msgid "Import Failed"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:95
+#: preferences/ConfigurationManager.js:102
 msgid "Failed to read the selected file."
 msgstr ""
 
-#: preferences/ConfigurationManager.js:127
+#: preferences/ConfigurationManager.js:135
 msgid "Import Error"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:128
+#: preferences/ConfigurationManager.js:136
 #, javascript-format
 msgid "Failed to import configuration: %s"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:142
+#: preferences/ConfigurationManager.js:150
 msgid "Invalid Configuration"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:143
+#: preferences/ConfigurationManager.js:151
 msgid "Missing or invalid brightness-buckets array."
 msgstr ""
 
-#: preferences/ConfigurationManager.js:151
+#: preferences/ConfigurationManager.js:159
 msgid "Invalid Bucket Count"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:152
+#: preferences/ConfigurationManager.js:160
 #, javascript-format
 msgid "Configuration has %d buckets. Must be between 5 and 20."
 msgstr ""
 
-#: preferences/ConfigurationManager.js:163
+#: preferences/ConfigurationManager.js:173
 msgid "Invalid Bucket Format"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:164
+#: preferences/ConfigurationManager.js:174
 #, javascript-format
 msgid "Bucket %d has invalid format. Expected [min, max, brightness] array."
 msgstr ""
 
-#: preferences/ConfigurationManager.js:174
+#: preferences/ConfigurationManager.js:186
 msgid "Invalid Bucket Values"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:175
+#: preferences/ConfigurationManager.js:187
 #, javascript-format
 msgid "Bucket %d contains non-numeric values."
 msgstr ""
 
-#: preferences/ConfigurationManager.js:183
+#: preferences/ConfigurationManager.js:195
+msgid "Invalid Lux Values"
+msgstr ""
+
+#: preferences/ConfigurationManager.js:196
+#, javascript-format
+msgid "Bucket %d: min and max must be integers."
+msgstr ""
+
+#: preferences/ConfigurationManager.js:204
 msgid "Invalid Lux Range"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:184
+#: preferences/ConfigurationManager.js:205
 #, javascript-format
 msgid "Bucket %d: min=%d, max=%d. Must have 0 ≤ min < max ≤ 10000."
 msgstr ""
 
-#: preferences/ConfigurationManager.js:192
+#: preferences/ConfigurationManager.js:217
 msgid "Invalid Brightness"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:193
+#: preferences/ConfigurationManager.js:218
 #, javascript-format
 msgid "Bucket %d: brightness=%f. Must be between 0 and 1."
 msgstr ""
 
-#: preferences/ConfigurationManager.js:205
-#: preferences/ConfigurationManager.js:214
+#: preferences/ConfigurationManager.js:230
+#: preferences/ConfigurationManager.js:239
 msgid "Invalid Bucket Order"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:206
+#: preferences/ConfigurationManager.js:231
 #, javascript-format
 msgid "Bucket %d: min values must be strictly increasing."
 msgstr ""
 
-#: preferences/ConfigurationManager.js:215
+#: preferences/ConfigurationManager.js:240
 #, javascript-format
 msgid "Bucket %d: max values must be strictly increasing."
 msgstr ""
 
-#: preferences/ConfigurationManager.js:223
+#: preferences/ConfigurationManager.js:248
 msgid "Bucket Gap Detected"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:224
+#: preferences/ConfigurationManager.js:250
 #, javascript-format
 msgid ""
 "Bucket %d: min (%d) creates a gap with previous bucket's max (%d). Buckets "
 "must overlap or be continuous."
 msgstr ""
 
-#: preferences/ConfigurationManager.js:237
+#: preferences/ConfigurationManager.js:264
 msgid "Excessive Overlap"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:238
+#: preferences/ConfigurationManager.js:265
 #, javascript-format
 msgid "Bucket %d overlaps too much (>90%%) with previous bucket."
 msgstr ""
 
-#: preferences/ConfigurationManager.js:249
+#: preferences/ConfigurationManager.js:276
 msgid "Invalid Keyboard Settings"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:250
+#: preferences/ConfigurationManager.js:277
 msgid "keyboard-backlight-levels must be an array."
 msgstr ""
 
-#: preferences/ConfigurationManager.js:258
+#: preferences/ConfigurationManager.js:285
 msgid "Mismatched Settings"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:259
+#: preferences/ConfigurationManager.js:286
 msgid "Keyboard backlight levels count must match bucket count."
 msgstr ""
 
-#: preferences/ConfigurationManager.js:269
+#: preferences/ConfigurationManager.js:296
 msgid "Invalid Keyboard Level"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:270
+#: preferences/ConfigurationManager.js:297
 #, javascript-format
 msgid "Level %d: %d. Must be integer between 0 and 10."
 msgstr ""
 
-#: preferences/ConfigurationManager.js:285
+#: preferences/ConfigurationManager.js:312
 msgid "Invalid Timeout"
 msgstr ""
 
-#: preferences/ConfigurationManager.js:286
+#: preferences/ConfigurationManager.js:313
 msgid "Keyboard idle timeout must be between 5 and 60 seconds."
 msgstr ""
 
-#: preferences/ConfigurationManager.js:303
-#: preferences/ConfigurationManager.js:304
-#: preferences/ConfigurationManager.js:305
+#: preferences/ConfigurationManager.js:330
 msgid "OK"
 msgstr ""
 
-#: preferences/KeyboardBacklightTab.js:21
+#: preferences/FullscreenVideoGroup.js:19
+msgid "Fullscreen Video"
+msgstr ""
+
+#: preferences/FullscreenVideoGroup.js:21
+msgid ""
+"Use a fixed brightness level while a video is playing fullscreen on the "
+"primary monitor."
+msgstr ""
+
+#: preferences/FullscreenVideoGroup.js:26
+msgid "Brightness Level"
+msgstr ""
+
+#: preferences/FullscreenVideoGroup.js:27
+msgid "Automatic adjustment resumes when fullscreen ends"
+msgstr ""
+
+#: preferences/FullscreenVideoGroup.js:32
+msgid "Require Active Playback"
+msgstr ""
+
+#: preferences/FullscreenVideoGroup.js:34
+msgid ""
+"Only when an app prevents the screen from idling, as players and browsers do "
+"while playing. Turn off to apply to any fullscreen window."
+msgstr ""
+
+#: preferences/FullscreenVideoGroup.js:59
+msgid "Disabled"
+msgstr ""
+
+#: preferences/KeyboardBacklightTab.js:22
 msgid "Keyboard"
 msgstr ""
 
-#: preferences/KeyboardBacklightTab.js:27
+#: preferences/KeyboardBacklightTab.js:28
 msgid "Automatic Keyboard Backlight"
 msgstr ""
 
-#: preferences/KeyboardBacklightTab.js:29
+#: preferences/KeyboardBacklightTab.js:30
 msgid ""
 "Select keyboard backlight level for each brightness range. Set to \"Off\" to "
 "disable backlight for that range."
 msgstr ""
 
-#: preferences/KeyboardBacklightTab.js:39
+#: preferences/KeyboardBacklightTab.js:41
 msgid "Idle Timeout"
 msgstr ""
 
-#: preferences/KeyboardBacklightTab.js:40
+#: preferences/KeyboardBacklightTab.js:42
 msgid "Turn off keyboard backlight after inactivity (seconds)"
 msgstr ""
 
-#: preferences/KeyboardBacklightTab.js:88
+#: preferences/KeyboardBacklightTab.js:84
+msgid "Keyboard Backlight Unavailable"
+msgstr ""
+
+#: preferences/KeyboardBacklightTab.js:85
+msgid "No compatible keyboard backlight hardware was detected."
+msgstr ""
+
+#: preferences/KeyboardBacklightTab.js:104
 msgid "Off"
 msgstr ""
 
-#: preferences/KeyboardBacklightTab.js:90
+#: preferences/KeyboardBacklightTab.js:106
 msgid "On"
 msgstr ""
 
-#: preferences/KeyboardBacklightTab.js:92
-#: preferences/KeyboardBacklightTab.js:95
+#: preferences/KeyboardBacklightTab.js:108
+#: preferences/KeyboardBacklightTab.js:111
 msgid "Low"
 msgstr ""
 
-#: preferences/KeyboardBacklightTab.js:92
-#: preferences/KeyboardBacklightTab.js:97
+#: preferences/KeyboardBacklightTab.js:108
+#: preferences/KeyboardBacklightTab.js:113
 msgid "High"
 msgstr ""
 
-#: preferences/KeyboardBacklightTab.js:99
+#: preferences/KeyboardBacklightTab.js:115
 msgid "Medium"
 msgstr ""
