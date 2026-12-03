@@ -8,9 +8,21 @@ import { BucketMapper } from './lib/BucketMapper.js';
 import { KeyboardBacklightService } from './lib/KeyboardBacklightService.js';
 import { VideoPlaybackMonitor } from './lib/VideoPlaybackMonitor.js';
 
+// Safety net: a manual-adjustment pause is only resumed when the user dismisses
+// its notification, which is non-transient and can sit unnoticed in the
+// notification list forever. Auto-resume after this long so the extension
+// can't stay silently inert indefinitely.
+const MANUAL_PAUSE_AUTO_RESUME_SEC = 15 * 60;
+
 export default class AdaptiveBrightnessExtension extends Extension {
   enable() {
     this.settings = this.getSettings();
+
+    // Guards against a stale startup completion wiring handlers after a
+    // disable() (or disable() + re-enable()) happened while the service
+    // promises were still pending.
+    this._generation = (this._generation ?? 0) + 1;
+    const generation = this._generation;
 
     const buckets = this._loadBucketsFromSettings();
     this.bucketMapper = new BucketMapper(buckets);
@@ -38,6 +50,10 @@ export default class AdaptiveBrightnessExtension extends Extension {
       this.sensorProxy.start(),
       this.videoMonitor.start(),
     ]).then((results) => {
+      if (generation !== this._generation) {
+        return;
+      }
+
       if (results.some((r) => r.status === 'rejected')) {
         console.log('Some required services failed to start', results);
         return;
@@ -167,7 +183,36 @@ export default class AdaptiveBrightnessExtension extends Extension {
     }
 
     // Pause automatic brightness management
+    this._pauseAutomaticBrightness();
+  }
+
+  /**
+   * Pause automatic brightness management and show the resume notification.
+   *
+   * A non-transient notification is the only way back to automatic control,
+   * so arm a safety net in case the user never dismisses it.
+   * @private
+   */
+  _pauseAutomaticBrightness() {
     this.displayBrightness.paused = true;
+
+    if (this._manualPauseTimeout) {
+      GLib.source_remove(this._manualPauseTimeout);
+    }
+    this._manualPauseTimeout = GLib.timeout_add_seconds(
+      GLib.PRIORITY_LOW,
+      MANUAL_PAUSE_AUTO_RESUME_SEC,
+      () => {
+        this._manualPauseTimeout = null;
+        // Destroy our own notification, so its onDestroy handler can't cancel
+        // a later pause. NotificationService.showNotification() destroys the
+        // previous notification, which would otherwise resume automatic
+        // brightness right after _pauseAutomaticBrightness() paused it again.
+        this.notifications?.clearNotification();
+        this._resumeAutomaticBrightness();
+        return GLib.SOURCE_REMOVE;
+      }
+    );
 
     // Show notification with resume on dismiss
     this.notifications.showNotification(
@@ -175,15 +220,27 @@ export default class AdaptiveBrightnessExtension extends Extension {
       _('Automatic brightness management is paused. Dismiss this notification to resume.'),
       {
         transient: false,
-        onDestroy: () => {
-          this.displayBrightness.paused = false;
-        },
+        onDestroy: () => this._resumeAutomaticBrightness(),
         action: {
           label: _('Settings'),
           callback: () => this.openPreferences(),
         },
       }
     );
+  }
+
+  /**
+   * Resume automatic brightness management and disarm the safety net.
+   * @private
+   */
+  _resumeAutomaticBrightness() {
+    if (this._manualPauseTimeout) {
+      GLib.source_remove(this._manualPauseTimeout);
+      this._manualPauseTimeout = null;
+    }
+    if (this.displayBrightness) {
+      this.displayBrightness.paused = false;
+    }
   }
 
   adjustBrightnessForLightLevel(luxValue, immediate = false) {
@@ -222,6 +279,14 @@ export default class AdaptiveBrightnessExtension extends Extension {
   }
 
   disable() {
+    // Invalidate any startup completion still in flight
+    this._generation = (this._generation ?? 0) + 1;
+
+    if (this._manualPauseTimeout) {
+      GLib.source_remove(this._manualPauseTimeout);
+      this._manualPauseTimeout = null;
+    }
+
     // "unlock-dialog" session mode is used to be able to listen for 'prepare-for-sleep' signal from LoginManager
     // in order to check light level immediately after resuming from suspend (with lock screen being shown).
     // This handles scenarios where resuming in dark environment does not trigger ALS event

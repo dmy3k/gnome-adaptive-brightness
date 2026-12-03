@@ -159,6 +159,7 @@ describe('AdaptiveBrightnessExtension', () => {
 
     mockNotifications = {
       showNotification: jest.fn(),
+      clearNotification: jest.fn(),
       destroy: jest.fn(),
     };
 
@@ -769,6 +770,22 @@ describe('AdaptiveBrightnessExtension', () => {
 
       // Should only show notification once (throttled)
       expect(mockNotifications.showNotification).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('Startup race handling', () => {
+    it('should ignore a stale startup completion after disable() and re-enable()', async () => {
+      extension.setupHandlers = jest.fn();
+
+      extension.enable();
+      extension.disable();
+      extension.enable();
+
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      // Only the most recent enable() may wire handlers; the completion from
+      // the first enable() must be discarded.
+      expect(extension.setupHandlers).toHaveBeenCalledTimes(1);
     });
   });
 });
