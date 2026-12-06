@@ -10,13 +10,13 @@ jest.unstable_mockModule('../lib/KeyboardBacklightDbus.js', () => ({
   KeyboardBacklightDbus: jest.fn(),
 }));
 
-jest.unstable_mockModule('../lib/IdleMonitorDbus.js', () => ({
-  IdleMonitorDbus: jest.fn(),
+jest.unstable_mockModule('../lib/IdleMonitorShell.js', () => ({
+  IdleMonitorShell: jest.fn(),
 }));
 
 const { KeyboardBacklightService } = await import('../lib/KeyboardBacklightService.js');
 const { KeyboardBacklightDbus } = await import('../lib/KeyboardBacklightDbus.js');
-const { IdleMonitorDbus } = await import('../lib/IdleMonitorDbus.js');
+const { IdleMonitorShell } = await import('../lib/IdleMonitorShell.js');
 
 describe('KeyboardBacklightService', () => {
   let service;
@@ -76,7 +76,7 @@ describe('KeyboardBacklightService', () => {
     };
 
     KeyboardBacklightDbus.mockImplementation(() => mockDbus);
-    IdleMonitorDbus.mockImplementation(() => mockIdleMonitor);
+    IdleMonitorShell.mockImplementation(() => mockIdleMonitor);
 
     service = new KeyboardBacklightService(mockSettings);
   });
@@ -91,15 +91,42 @@ describe('KeyboardBacklightService', () => {
       expect(result).toBe(true);
     });
 
-    it('should return false when hardware is not available (Steps < 2)', async () => {
-      // Redefine Steps property before calling start()
+    it('should still set everything up when gsd-power has no keyboard yet (Steps < 2)', async () => {
+      // At login the Shell can enable extensions before gsd-power owns its bus name
       delete mockDbus.Steps;
       mockDbus.Steps = 1;
 
       const result = await service.start();
 
       expect(result).toBe(false);
-      expect(mockIdleMonitor.connect).not.toHaveBeenCalled();
+      expect(mockIdleMonitor.connect).toHaveBeenCalled();
+      expect(mockSettings.connect).toHaveBeenCalledWith('changed', expect.any(Function));
+    });
+
+    it('should replay the last request once gsd-power publishes Steps', async () => {
+      delete mockDbus.Steps;
+      mockDbus.Steps = 1;
+      await service.start();
+      await service.updateForBrightnessBucket(0);
+      expect(mockDbus.BrightnessLevel).toBe(0);
+
+      mockDbus.Steps = 3;
+      mockDbus.onStepsChanged();
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(mockDbus.BrightnessLevel).toBe(2); // Bucket 0 has level 2
+    });
+
+    it('should not replay anything while Steps is still below 2', async () => {
+      delete mockDbus.Steps;
+      mockDbus.Steps = 1;
+      await service.start();
+      await service.updateForBrightnessBucket(0);
+
+      mockDbus.onStepsChanged();
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(mockDbus.BrightnessLevel).toBe(0);
     });
 
     it('should handle connection errors gracefully', async () => {
@@ -145,6 +172,21 @@ describe('KeyboardBacklightService', () => {
       await new Promise((resolve) => setImmediate(resolve));
 
       expect(mockIdleMonitor.startMonitoring).toHaveBeenCalledWith(10000, expect.any(Function));
+    });
+
+    it('should keep the running idle callback valid on a second low-light update', async () => {
+      await service.updateForBrightnessBucket(0);
+      await new Promise((resolve) => setImmediate(resolve));
+      const firstCallback = mockIdleMonitor.startMonitoring.mock.calls[0][1];
+
+      // Same bucket again (sensor settles), or a dim room getting dark: monitoring already runs
+      await service.updateForBrightnessBucket(0);
+      await service.updateForBrightnessBucket(1);
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(mockIdleMonitor.startMonitoring).toHaveBeenCalledTimes(1);
+      await firstCallback(true); // idle: the callback of the running session must still be honoured
+      expect(mockDbus.BrightnessLevel).toBe(0);
     });
 
     it('should disable backlight and remove watches in bright light', async () => {
@@ -237,13 +279,13 @@ describe('KeyboardBacklightService', () => {
       expect(mockDbus.BrightnessLevel).toBe(0);
     });
 
-    it('should not manually manage watches (IdleMonitorDbus handles cycling)', async () => {
+    it('should not manually manage watches (IdleMonitorShell handles cycling)', async () => {
       // Simulate user going idle
       await idleCallback(true);
       await new Promise((resolve) => setImmediate(resolve));
 
       // Service should NOT manually remove or add watches
-      // IdleMonitorDbus handles the idle/active watch cycling internally
+      // IdleMonitorShell handles the idle/active watch cycling internally
       expect(mockIdleMonitor.stopMonitoring).not.toHaveBeenCalled();
     });
 
@@ -278,7 +320,7 @@ describe('KeyboardBacklightService', () => {
         configurable: true,
       });
 
-      // User becomes active (IdleMonitorDbus calls callback with false)
+      // User becomes active (IdleMonitorShell calls callback with false)
       await idleCallback(false);
       await new Promise((resolve) => setImmediate(resolve));
 
@@ -302,7 +344,7 @@ describe('KeyboardBacklightService', () => {
         configurable: true,
       });
 
-      // User becomes active (IdleMonitorDbus calls callback with false)
+      // User becomes active (IdleMonitorShell calls callback with false)
       await idleCallback(false);
       await new Promise((resolve) => setImmediate(resolve));
 
