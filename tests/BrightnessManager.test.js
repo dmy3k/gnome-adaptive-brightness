@@ -98,6 +98,52 @@ describe('BrightnessManager', () => {
       expect(manager.brightness).toBe(1.0);
     });
 
+    describe('without an automatic target yet (autoBrightnessTarget is -1)', () => {
+      const withBacklight = (brightness, min = 0, max = 100, active = true) => {
+        const scale = [...Main.brightnessManager.scales][0];
+        scale.monitor = {
+          get_monitors: () => [
+            {
+              is_active: () => active,
+              get_backlight: () => ({ brightness, brightnessMin: min, brightnessMax: max }),
+            },
+          ],
+        };
+        return scale;
+      };
+
+      beforeEach(() => {
+        Main.brightnessManager.autoBrightnessTarget = -1;
+      });
+
+      it('should return the brightness shown on the screen as a target', () => {
+        const scale = withBacklight(40);
+        scale.value = 0.5; // neutral bias
+
+        expect(manager.brightness).toBeCloseTo(0.4);
+      });
+
+      it('should take the bias slider into account', () => {
+        const scale = withBacklight(40);
+        scale.value = 0.7; // Shell shows target + bias - 0.5
+
+        expect(manager.brightness).toBeCloseTo(0.2);
+      });
+
+      it('should respect the backlight range', () => {
+        const scale = withBacklight(60, 20, 100);
+        scale.value = 0.5;
+
+        expect(manager.brightness).toBeCloseTo(0.5);
+      });
+
+      it('should keep returning -1 when no monitor has a backlight', () => {
+        withBacklight(40, 0, 100, false);
+
+        expect(manager.brightness).toBe(-1);
+      });
+    });
+
     it('should return null when globalScale is not available', () => {
       Main.brightnessManager.setDisplayOff(true); // This makes globalScale null
 
