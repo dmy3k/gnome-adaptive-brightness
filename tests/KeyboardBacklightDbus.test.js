@@ -9,6 +9,8 @@ import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 const mockProxy = {
   Steps: 3, // Default: Off, Low, High
   Brightness: 0, // Default: Off
+  connect: jest.fn(() => 7),
+  disconnect: jest.fn(),
 };
 
 // Mock the makeProxyWrapper to return a constructor function
@@ -42,6 +44,8 @@ describe('KeyboardBacklightDbus', () => {
     // Reset mock proxy to defaults
     mockProxy.Steps = 3; // Off, Low, High
     mockProxy.Brightness = 0;
+    mockProxy.connect.mockClear();
+    mockProxy.disconnect.mockClear();
 
     dbus = new KeyboardBacklightDbus();
   });
@@ -62,6 +66,40 @@ describe('KeyboardBacklightDbus', () => {
       await dbus.connect();
 
       expect(dbus._proxy).toBe(mockProxy);
+    });
+  });
+
+  describe('onStepsChanged', () => {
+    const changedWith = (names) => ({ lookup_value: (name) => (names.includes(name) ? {} : null) });
+
+    it('should call onStepsChanged when gsd-power publishes Steps', async () => {
+      await dbus.connect();
+      dbus.onStepsChanged = jest.fn();
+
+      const [signal, handler] = mockProxy.connect.mock.calls[0];
+      handler(mockProxy, changedWith(['Steps']));
+
+      expect(signal).toBe('g-properties-changed');
+      expect(dbus.onStepsChanged).toHaveBeenCalledTimes(1);
+    });
+
+    it('should ignore changes of other properties', async () => {
+      await dbus.connect();
+      dbus.onStepsChanged = jest.fn();
+
+      mockProxy.connect.mock.calls[0][1](mockProxy, changedWith(['Brightness']));
+
+      expect(dbus.onStepsChanged).not.toHaveBeenCalled();
+    });
+
+    it('should disconnect the signal and drop the callback on destroy', async () => {
+      await dbus.connect();
+      dbus.onStepsChanged = jest.fn();
+
+      dbus.destroy();
+
+      expect(mockProxy.disconnect).toHaveBeenCalledWith(7);
+      expect(dbus.onStepsChanged).toBeNull();
     });
   });
 

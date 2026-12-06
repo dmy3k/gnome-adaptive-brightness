@@ -91,15 +91,42 @@ describe('KeyboardBacklightService', () => {
       expect(result).toBe(true);
     });
 
-    it('should return false when hardware is not available (Steps < 2)', async () => {
-      // Redefine Steps property before calling start()
+    it('should still set everything up when gsd-power has no keyboard yet (Steps < 2)', async () => {
+      // At login the Shell can enable extensions before gsd-power owns its bus name
       delete mockDbus.Steps;
       mockDbus.Steps = 1;
 
       const result = await service.start();
 
       expect(result).toBe(false);
-      expect(mockIdleMonitor.connect).not.toHaveBeenCalled();
+      expect(mockIdleMonitor.connect).toHaveBeenCalled();
+      expect(mockSettings.connect).toHaveBeenCalledWith('changed', expect.any(Function));
+    });
+
+    it('should replay the last request once gsd-power publishes Steps', async () => {
+      delete mockDbus.Steps;
+      mockDbus.Steps = 1;
+      await service.start();
+      await service.updateForBrightnessBucket(0);
+      expect(mockDbus.BrightnessLevel).toBe(0);
+
+      mockDbus.Steps = 3;
+      mockDbus.onStepsChanged();
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(mockDbus.BrightnessLevel).toBe(2); // Bucket 0 has level 2
+    });
+
+    it('should not replay anything while Steps is still below 2', async () => {
+      delete mockDbus.Steps;
+      mockDbus.Steps = 1;
+      await service.start();
+      await service.updateForBrightnessBucket(0);
+
+      mockDbus.onStepsChanged();
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(mockDbus.BrightnessLevel).toBe(0);
     });
 
     it('should handle connection errors gracefully', async () => {
@@ -145,6 +172,21 @@ describe('KeyboardBacklightService', () => {
       await new Promise((resolve) => setImmediate(resolve));
 
       expect(mockIdleMonitor.startMonitoring).toHaveBeenCalledWith(10000, expect.any(Function));
+    });
+
+    it('should keep the running idle callback valid on a second low-light update', async () => {
+      await service.updateForBrightnessBucket(0);
+      await new Promise((resolve) => setImmediate(resolve));
+      const firstCallback = mockIdleMonitor.startMonitoring.mock.calls[0][1];
+
+      // Same bucket again (sensor settles), or a dim room getting dark: monitoring already runs
+      await service.updateForBrightnessBucket(0);
+      await service.updateForBrightnessBucket(1);
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(mockIdleMonitor.startMonitoring).toHaveBeenCalledTimes(1);
+      await firstCallback(true); // idle: the callback of the running session must still be honoured
+      expect(mockDbus.BrightnessLevel).toBe(0);
     });
 
     it('should disable backlight and remove watches in bright light', async () => {
