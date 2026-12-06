@@ -10,13 +10,13 @@ jest.unstable_mockModule('../lib/KeyboardBacklightDbus.js', () => ({
   KeyboardBacklightDbus: jest.fn(),
 }));
 
-jest.unstable_mockModule('../lib/IdleMonitorDbus.js', () => ({
-  IdleMonitorDbus: jest.fn(),
+jest.unstable_mockModule('../lib/IdleMonitorShell.js', () => ({
+  IdleMonitorShell: jest.fn(),
 }));
 
 const { KeyboardBacklightService } = await import('../lib/KeyboardBacklightService.js');
 const { KeyboardBacklightDbus } = await import('../lib/KeyboardBacklightDbus.js');
-const { IdleMonitorDbus } = await import('../lib/IdleMonitorDbus.js');
+const { IdleMonitorShell } = await import('../lib/IdleMonitorShell.js');
 
 describe('KeyboardBacklightService', () => {
   let service;
@@ -76,7 +76,7 @@ describe('KeyboardBacklightService', () => {
     };
 
     KeyboardBacklightDbus.mockImplementation(() => mockDbus);
-    IdleMonitorDbus.mockImplementation(() => mockIdleMonitor);
+    IdleMonitorShell.mockImplementation(() => mockIdleMonitor);
 
     service = new KeyboardBacklightService(mockSettings);
   });
@@ -279,13 +279,13 @@ describe('KeyboardBacklightService', () => {
       expect(mockDbus.BrightnessLevel).toBe(0);
     });
 
-    it('should not manually manage watches (IdleMonitorDbus handles cycling)', async () => {
+    it('should not manually manage watches (IdleMonitorShell handles cycling)', async () => {
       // Simulate user going idle
       await idleCallback(true);
       await new Promise((resolve) => setImmediate(resolve));
 
       // Service should NOT manually remove or add watches
-      // IdleMonitorDbus handles the idle/active watch cycling internally
+      // IdleMonitorShell handles the idle/active watch cycling internally
       expect(mockIdleMonitor.stopMonitoring).not.toHaveBeenCalled();
     });
 
@@ -320,7 +320,7 @@ describe('KeyboardBacklightService', () => {
         configurable: true,
       });
 
-      // User becomes active (IdleMonitorDbus calls callback with false)
+      // User becomes active (IdleMonitorShell calls callback with false)
       await idleCallback(false);
       await new Promise((resolve) => setImmediate(resolve));
 
@@ -344,7 +344,7 @@ describe('KeyboardBacklightService', () => {
         configurable: true,
       });
 
-      // User becomes active (IdleMonitorDbus calls callback with false)
+      // User becomes active (IdleMonitorShell calls callback with false)
       await idleCallback(false);
       await new Promise((resolve) => setImmediate(resolve));
 
